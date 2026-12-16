@@ -8,6 +8,8 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -25,6 +27,26 @@ public final class VorixVpnService extends VpnService {
     private ParcelFileDescriptor tun;
     private volatile boolean connecting = false;
     private volatile boolean connected = false;
+    private final Handler healthHandler = new Handler(Looper.getMainLooper());
+    private final Runnable healthCheck = new Runnable() {
+        @Override public void run() {
+            if (!connected || connecting) return;
+            new Thread(() -> {
+                if (!verifyTunnel() && connected) {
+                    Log.w("Vorix", "Health probe failed; restarting automatic selection");
+                    stopCoreAndTun();
+                    connecting = true;
+                    try { connectAutomatically(); }
+                    catch (Exception e) {
+                        updateNotification("اتصال مجدد ناموفق: " + safe(e.getMessage()));
+                        disconnect();
+                    } finally { connecting = false; }
+                } else if (connected) {
+                    healthHandler.postDelayed(healthCheck, 30L * 60L * 1000L);
+                }
+            }, "Vorix-Health-Check").start();
+        }
+    };
 
     private String invoke(String method, JSONObject payload) throws Exception {
         Class<?> api = Class.forName("libXray.LibXray");

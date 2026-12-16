@@ -1,16 +1,20 @@
-# Vorix release status
+# Vorix engineering status
 
-This branch is an engineering preview, not a production release.
+This branch now contains an automatic-connection prototype (no manual profile entry).
 
-## Required before a final APK can be delivered
+## Implemented in this iteration
+- One-tap Auto UI.
+- Fetches public VLESS/Trojan/VMess/Shadowsocks links from Patterniha Free-Configs and Freeport public feeds, with GitHub/jsDelivr mirrors.
+- Deduplicates candidate links and attempts candidates in sequence.
+- Builds an Android VpnService TUN and starts the bundled libXray engine for each candidate.
+- Checks an HTTPS connectivity probe after startup; failed candidates are stopped before the next attempt.
+- No advertising SDK or ad placement.
 
-- [ ] Android Gradle build completes successfully with the pinned libXray AAR.
-- [ ] APK installs on a physical Android device.
-- [ ] Android VPN consent and foreground-service lifecycle work correctly.
-- [ ] TUN file descriptor is accepted by libXray and traffic is routed through the tunnel.
-- [ ] Socket protection prevents VPN routing loops.
-- [ ] DNS, IPv4, IPv6, reconnect, and disconnect behavior are validated.
-- [ ] Connection health checks and automatic failover are implemented and tested.
-- [ ] Public node import/discovery and SNI strategy selection are implemented and tested.
+## Not yet equivalent to UAC
+- No operator/DPI classification, ECH key resolver, clean-IP racing, parallel batch latency ranking, or UAC's full failover/health architecture yet.
+- The current connectivity probe is a basic reachability check, not a full speed/latency ranking.
+- A successful Android build does not prove that libXray's TUN integration works on a physical device. Device-level validation is still required.
+- The source feeds are public third-party community feeds; availability and safety are not guaranteed.
 
-A successful Gradle build alone does not establish that the VPN works on-device.
+## Licensing
+Vorix currently uses the official libXray AAR. Do not copy UAC implementation code without complying with its AGPL-3.0 obligations and third-party notices.

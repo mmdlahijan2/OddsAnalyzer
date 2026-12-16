@@ -1,0 +1,49 @@
+name: Build Vorix Android APK
+
+on:
+  push:
+    branches: [vorix-development]
+    paths:
+      - 'Vorix/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: vorix-development
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Fetch pinned official libXray Android AAR
+        run: |
+          mkdir -p Vorix/app/libs
+          curl -fL --retry 3 'https://github.com/XTLS/libXray/releases/download/v26.11.9/libxray-android.zip' -o /tmp/libxray-android.zip
+          unzip -l /tmp/libxray-android.zip
+          unzip -o /tmp/libxray-android.zip -d /tmp/libxray
+          AAR="$(find /tmp/libxray -type f -name '*.aar' | head -n 1)"
+          test -n "$AAR"
+          cp "$AAR" Vorix/app/libs/libXray.aar
+          sha256sum Vorix/app/libs/libXray.aar
+      - name: Build debug APK
+        working-directory: Vorix
+        run: gradle --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vorix-debug-apk
+          path: Vorix/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
